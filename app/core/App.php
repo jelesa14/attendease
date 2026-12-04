@@ -22,6 +22,7 @@ class App
                 'instructor' => 'InstructorController',
                 'course' => 'CourseController',
                 'section' => 'SectionController',
+                'subject' => 'SubjectController',
                 default => ucfirst($urlParts[0])
             };
 

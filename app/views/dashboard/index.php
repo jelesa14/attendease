@@ -136,6 +136,17 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
             Courses
         </a>
 
+        <a href="<?= htmlspecialchars($basePath . '/section') ?>">
+    <i class="bi bi-diagram-3 me-2"></i>
+    Sections
+</a>
+
+<!-- Subject Management -->
+<a href="<?= htmlspecialchars($basePath . '/subject') ?>">
+    <i class="bi bi-journal-bookmark me-2"></i>
+    Subjects
+</a>
+
         <a href="#">
             <i class="bi bi-calendar-check me-2"></i>
             Attendance
