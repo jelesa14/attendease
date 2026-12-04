@@ -1,185 +1,82 @@
 
 <?php
 
-class InstructorAttendanceController extends Controller
+class App
 {
-    private function requireInstructor(): void
+    protected string $controller = 'Dashboard';
+    protected string $method = 'index';
+    protected array $params = [];
+
+    public function __construct()
     {
-        if (
-            !isset($_SESSION['user_id']) ||
-            ($_SESSION['role'] ?? '') !== 'instructor'
-        ) {
-            $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
-            header('Location: ' . $basePath . '/auth/login');
-            exit;
-        }
-    }
+        $url = trim($_GET['url'] ?? '', '/');
 
-    private function requireValidPost(): void
-    {
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            http_response_code(405);
-            exit('405 - Method Not Allowed.');
-        }
+        $urlParts = $url === '' ? [] : explode('/', $url);
 
-        if (!$this->validateCsrfToken()) {
-            http_response_code(403);
-            exit('Invalid or expired form submission. Please go back and try again.');
-        }
-    }
+        // Get controller name
+        if (!empty($urlParts[0])) {
 
-    // Display attendance page without changing records
-    public function index(): void
-    {
-        $this->requireInstructor();
+            $controllerName = match (strtolower($urlParts[0])) {
+                'auth' => 'AuthController',
+                'student' => 'StudentController',
+                'instructor' => 'InstructorController',
+                'course' => 'CourseController',
+                'section' => 'SectionController',
+                'subject' => 'SubjectController',
+                'class-schedule' => 'ClassScheduleController',
+                'enrollment' => 'EnrollmentController',
+                'student-attendance' => 'StudentAttendanceController',
+                'instructor-attendance' => 'InstructorAttendanceController',
+                'attendance' => 'AttendanceController',
+                'attendance-reports' => 'AttendanceReportController',
+                default => ucfirst($urlParts[0])
+            };
 
-        $instructorId = (int) $_SESSION['user_id'];
+            if (!preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $controllerName)) {
+                http_response_code(404);
+                exit('404 - Invalid controller.');
+            }
 
-        $attendanceModel = $this->model('InstructorAttendanceModel');
+            $controllerFile = __DIR__ .
+                '/../controllers/' . $controllerName . '.php';
 
-        $schedules = $attendanceModel->getInstructorSchedules(
-            $instructorId
-        );
+            if (!file_exists($controllerFile)) {
+                http_response_code(404);
+                exit('404 - Controller not found.');
+            }
 
-        $selectedScheduleId = (int) (
-            $_GET['schedule_id'] ?? 0
-        );
-
-        $selectedDate = $_GET['date'] ?? date('Y-m-d');
-
-        $dateObject = DateTime::createFromFormat(
-            'Y-m-d',
-            $selectedDate
-        );
-
-        if (
-            !$dateObject ||
-            $dateObject->format('Y-m-d') !== $selectedDate
-        ) {
-            $selectedDate = date('Y-m-d');
+            $this->controller = $controllerName;
         }
 
-        $selectedSchedule = null;
+        require_once __DIR__ .
+            '/../controllers/' . $this->controller . '.php';
 
-        foreach ($schedules as $schedule) {
+        $controller = new $this->controller();
+
+        // Get method name
+        if (!empty($urlParts[1])) {
+
+            $methodName = $urlParts[1];
+
             if (
-                (int) $schedule['schedule_id'] === $selectedScheduleId
+                method_exists($controller, $methodName) &&
+                (new ReflectionMethod($controller, $methodName))->isPublic() &&
+                !str_starts_with($methodName, '__')
             ) {
-                $selectedSchedule = $schedule;
-                break;
+                $this->method = $methodName;
+            } else {
+                http_response_code(404);
+                exit('404 - Method not found.');
             }
         }
 
-        $students = [];
-        $history = [];
+        // Get URL parameters
+        $this->params = array_slice($urlParts, 2);
 
-        if ($selectedSchedule) {
-            $students = $attendanceModel->getClassStudents(
-                $selectedScheduleId,
-                $instructorId,
-                $selectedDate
-            );
-
-            $history = $attendanceModel->getClassAttendanceHistory(
-                $selectedScheduleId,
-                $instructorId
-            );
-        }
-
-        $this->view('instructor_attendance/index', [
-            'title' => 'Class Attendance | AttendEase',
-            'schedules' => $schedules,
-            'selectedSchedule' => $selectedSchedule,
-            'selectedScheduleId' => $selectedScheduleId,
-            'selectedDate' => $selectedDate,
-            'students' => $students,
-            'history' => $history,
-            'csrfToken' => $this->generateCsrfToken(),
-            'message' => $_SESSION['instructor_attendance_message'] ?? '',
-            'messageType' => $_SESSION['instructor_attendance_message_type'] ?? 'info'
-        ]);
-
-        unset(
-            $_SESSION['instructor_attendance_message'],
-            $_SESSION['instructor_attendance_message_type']
+        // Execute controller method
+        call_user_func_array(
+            [$controller, $this->method],
+            $this->params
         );
-    }
-
-    // Process attendance through a protected POST request
-    public function finalize(): void
-    {
-        $this->requireInstructor();
-        $this->requireValidPost();
-
-        $instructorId = (int) $_SESSION['user_id'];
-
-        $scheduleId = (int) ($_POST['schedule_id'] ?? 0);
-        $selectedDate = $_POST['date'] ?? '';
-
-        $dateObject = DateTime::createFromFormat(
-            'Y-m-d',
-            $selectedDate
-        );
-
-        if (
-            !is_string($selectedDate) ||
-            !$dateObject ||
-            $dateObject->format('Y-m-d') !== $selectedDate
-        ) {
-            http_response_code(400);
-            exit('Invalid attendance date.');
-        }
-
-        $attendanceModel = $this->model('InstructorAttendanceModel');
-
-        // Verify schedule ownership
-        $schedules = $attendanceModel->getInstructorSchedules(
-            $instructorId
-        );
-
-        $scheduleExists = false;
-
-        foreach ($schedules as $schedule) {
-            if ((int) $schedule['schedule_id'] === $scheduleId) {
-                $scheduleExists = true;
-                break;
-            }
-        }
-
-        if (!$scheduleExists || $scheduleId <= 0) {
-            http_response_code(403);
-            exit('You are not authorized to update attendance for this class.');
-        }
-
-        // Process attendance
-        $updated = $attendanceModel->markAbsentStudents(
-            $scheduleId,
-            $instructorId,
-            $selectedDate
-        );
-
-        if ($updated) {
-            $_SESSION['instructor_attendance_message'] =
-                'Attendance has been updated successfully.';
-
-            $_SESSION['instructor_attendance_message_type'] = 'success';
-        } else {
-            $_SESSION['instructor_attendance_message'] =
-                'Attendance was not updated. Make sure the selected date matches the class schedule and the class has ended.';
-
-            $_SESSION['instructor_attendance_message_type'] = 'warning';
-        }
-
-        $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
-
-        header(
-            'Location: ' . $basePath . '/instructor-attendance?' .
-            http_build_query([
-                'schedule_id' => $scheduleId,
-                'date' => $selectedDate
-            ])
-        );
-
-        exit;
     }
 }
