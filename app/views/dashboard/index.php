@@ -130,32 +130,46 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
             Instructors
         </a>
 
-        <!-- Course Management -->
         <a href="<?= htmlspecialchars($basePath . '/course') ?>">
             <i class="bi bi-book me-2"></i>
             Courses
         </a>
 
         <a href="<?= htmlspecialchars($basePath . '/section') ?>">
-    <i class="bi bi-diagram-3 me-2"></i>
-    Sections
-</a>
+            <i class="bi bi-diagram-3 me-2"></i>
+            Sections
+        </a>
 
-<!-- Subject Management -->
-<a href="<?= htmlspecialchars($basePath . '/subject') ?>">
-    <i class="bi bi-journal-bookmark me-2"></i>
-    Subjects
-</a>
+        <a href="<?= htmlspecialchars($basePath . '/subject') ?>">
+            <i class="bi bi-journal-bookmark me-2"></i>
+            Subjects
+        </a>
 
-        <a href="#">
+        <a href="<?= htmlspecialchars($basePath . '/class-schedule') ?>">
+            <i class="bi bi-calendar-week me-2"></i>
+            Class Schedules
+        </a>
+
+        <a href="<?= htmlspecialchars($basePath . '/enrollment') ?>">
+            <i class="bi bi-person-check me-2"></i>
+            Student Enrollments
+        </a>
+
+        <a href="<?= htmlspecialchars($basePath . '/instructor-attendance') ?>">
+            <i class="bi bi-clipboard-check me-2"></i>
+            Instructor Attendance
+        </a>
+
+        <!-- Admin Attendance Monitoring -->
+        <a href="<?= htmlspecialchars($basePath . '/attendance') ?>">
             <i class="bi bi-calendar-check me-2"></i>
             Attendance
         </a>
 
-        <a href="#">
-            <i class="bi bi-journal-text me-2"></i>
-            Reports
-        </a>
+       <a href="<?= htmlspecialchars($basePath . '/attendance-reports') ?>">
+    <i class="bi bi-journal-text me-2"></i>
+    Reports
+</a>
 
         <hr class="border-secondary">
 
@@ -281,7 +295,8 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
 
                 <p class="text-muted mb-0">
                     Manage student records, instructors, courses,
-                    class schedules, and attendance in one place.
+                    sections, subjects, class schedules, enrollments,
+                    and attendance in one place.
                 </p>
 
             </div>
@@ -302,8 +317,17 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
                        style="font-size: 45px;"></i>
 
                     <p class="text-muted mt-3 mb-0">
-                        No attendance records available yet.
+                        View the Attendance page to monitor all student
+                        attendance records.
                     </p>
+
+                    <a
+                        href="<?= htmlspecialchars($basePath . '/attendance') ?>"
+                        class="btn btn-primary mt-3"
+                    >
+                        <i class="bi bi-calendar-check me-2"></i>
+                        View Attendance
+                    </a>
 
                 </div>
 

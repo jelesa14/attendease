@@ -38,8 +38,15 @@ class AuthController extends Controller
 
                         $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
 
-                        header('Location: ' . $basePath . '/dashboard');
-                        exit;
+if ($user['role'] === 'student') {
+    header('Location: ' . $basePath . '/student-attendance');
+} elseif ($user['role'] === 'instructor') {
+    header('Location: ' . $basePath . '/instructor-attendance');
+} else {
+    header('Location: ' . $basePath . '/dashboard');
+}
+
+exit;
                     }
 
                 } else {

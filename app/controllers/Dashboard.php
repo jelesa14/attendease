@@ -5,8 +5,11 @@ class Dashboard extends Controller
 {
     public function index(): void
     {
-        // Check if the user is logged in
-        if (!isset($_SESSION['user_id'])) {
+        // Only administrators can access the dashboard
+        if (
+            !isset($_SESSION['user_id']) ||
+            ($_SESSION['role'] ?? '') !== 'admin'
+        ) {
             $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
 
             header('Location: ' . $basePath . '/auth/login');

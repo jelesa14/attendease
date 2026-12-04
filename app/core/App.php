@@ -23,6 +23,12 @@ class App
                 'course' => 'CourseController',
                 'section' => 'SectionController',
                 'subject' => 'SubjectController',
+                'class-schedule' => 'ClassScheduleController',
+                'enrollment' => 'EnrollmentController',
+                'student-attendance' => 'StudentAttendanceController',
+                'instructor-attendance' => 'InstructorAttendanceController',
+                'attendance' => 'AttendanceController',
+                'attendance-reports' => 'AttendanceReportController',
                 default => ucfirst($urlParts[0])
             };
 
