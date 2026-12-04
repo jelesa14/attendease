@@ -17,6 +17,20 @@ class StudentController extends Controller
         }
     }
 
+    // Check POST request and CSRF token
+    private function requireValidPost(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            exit('405 - Method Not Allowed.');
+        }
+
+        if (!$this->validateCsrfToken()) {
+            http_response_code(403);
+            exit('Invalid or expired form submission. Please go back and try again.');
+        }
+    }
+
     // Display student list and search results
     public function index(): void
     {
@@ -29,8 +43,16 @@ class StudentController extends Controller
         $data = [
             'title' => 'Student Management | AttendEase',
             'students' => $studentModel->getAllStudents($search),
-            'search' => $search
+            'search' => $search,
+            'message' => $_SESSION['student_message'] ?? '',
+            'messageType' => $_SESSION['student_message_type'] ?? 'info',
+            'csrfToken' => $this->generateCsrfToken()
         ];
+
+        unset(
+            $_SESSION['student_message'],
+            $_SESSION['student_message_type']
+        );
 
         $this->view('students/index', $data);
     }
@@ -45,7 +67,8 @@ class StudentController extends Controller
         $data = [
             'title' => 'Add Student | AttendEase',
             'courses' => $studentModel->getAllCourses(),
-            'sections' => $studentModel->getAllSections()
+            'sections' => $studentModel->getAllSections(),
+            'csrfToken' => $this->generateCsrfToken()
         ];
 
         $this->view('students/create', $data);
@@ -55,24 +78,24 @@ class StudentController extends Controller
     public function store(): void
     {
         $this->requireAdmin();
+        $this->requireValidPost();
 
         $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
-
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            header('Location: ' . $basePath . '/student');
-            exit;
-        }
 
         $studentModel = $this->model('StudentModel');
 
         $result = $studentModel->createStudent($_POST);
 
         if ($result === true) {
+            $_SESSION['student_message'] = 'Student added successfully.';
+            $_SESSION['student_message_type'] = 'success';
+
             header('Location: ' . $basePath . '/student');
             exit;
         }
 
-        $_SESSION['student_error'] = $result;
+        $_SESSION['student_message'] = $result;
+        $_SESSION['student_message_type'] = 'danger';
 
         header('Location: ' . $basePath . '/student/create');
         exit;
@@ -94,7 +117,9 @@ class StudentController extends Controller
         $student = $studentModel->getStudentById((int) $id);
 
         if (!$student) {
-            $_SESSION['student_error'] = 'Student not found.';
+            $_SESSION['student_message'] = 'Student not found.';
+            $_SESSION['student_message_type'] = 'danger';
+
             header('Location: ' . $basePath . '/student');
             exit;
         }
@@ -102,7 +127,8 @@ class StudentController extends Controller
         $this->view('students/edit', [
             'title' => 'Edit Student | AttendEase',
             'student' => $student,
-            'error' => $_SESSION['student_error'] ?? ''
+            'error' => $_SESSION['student_error'] ?? '',
+            'csrfToken' => $this->generateCsrfToken()
         ]);
 
         unset($_SESSION['student_error']);
@@ -112,13 +138,9 @@ class StudentController extends Controller
     public function update($id = null): void
     {
         $this->requireAdmin();
+        $this->requireValidPost();
 
         $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
-
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            header('Location: ' . $basePath . '/student');
-            exit;
-        }
 
         if (!is_numeric($id) || (int) $id < 1) {
             header('Location: ' . $basePath . '/student');
@@ -130,6 +152,9 @@ class StudentController extends Controller
         $result = $studentModel->updateStudent((int) $id, $_POST);
 
         if ($result === true) {
+            $_SESSION['student_message'] = 'Student updated successfully.';
+            $_SESSION['student_message_type'] = 'success';
+
             header('Location: ' . $basePath . '/student');
             exit;
         }
@@ -144,13 +169,9 @@ class StudentController extends Controller
     public function changeStatus($id = null): void
     {
         $this->requireAdmin();
+        $this->requireValidPost();
 
         $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
-
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            header('Location: ' . $basePath . '/student');
-            exit;
-        }
 
         if (!is_numeric($id) || (int) $id < 1) {
             header('Location: ' . $basePath . '/student');
@@ -160,7 +181,9 @@ class StudentController extends Controller
         $status = $_POST['account_status'] ?? '';
 
         if (!in_array($status, ['Active', 'Inactive'], true)) {
-            $_SESSION['student_error'] = 'Invalid account status.';
+            $_SESSION['student_message'] = 'Invalid account status.';
+            $_SESSION['student_message_type'] = 'danger';
+
             header('Location: ' . $basePath . '/student');
             exit;
         }
@@ -175,6 +198,42 @@ class StudentController extends Controller
         $_SESSION['student_message'] = $result
             ? 'Student account status updated successfully.'
             : 'Unable to update student account status.';
+
+        $_SESSION['student_message_type'] = $result
+            ? 'success'
+            : 'danger';
+
+        header('Location: ' . $basePath . '/student');
+        exit;
+    }
+
+    // Delete a student account
+    public function delete($id = null): void
+    {
+        $this->requireAdmin();
+        $this->requireValidPost();
+
+        $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
+
+        if (!is_numeric($id) || (int) $id < 1) {
+            $_SESSION['student_message'] = 'Invalid student ID.';
+            $_SESSION['student_message_type'] = 'danger';
+
+            header('Location: ' . $basePath . '/student');
+            exit;
+        }
+
+        $studentModel = $this->model('StudentModel');
+
+        $result = $studentModel->deleteStudent((int) $id);
+
+        $_SESSION['student_message'] = $result === true
+            ? 'Student deleted successfully.'
+            : $result;
+
+        $_SESSION['student_message_type'] = $result === true
+            ? 'success'
+            : 'danger';
 
         header('Location: ' . $basePath . '/student');
         exit;

@@ -44,6 +44,12 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
 
                     <form action="<?= htmlspecialchars($basePath . '/section/store') ?>" method="POST">
 
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+                        >
+
                         <div class="mb-3">
 
                             <label class="form-label fw-semibold">

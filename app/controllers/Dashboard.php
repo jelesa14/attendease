@@ -24,6 +24,7 @@ class Dashboard extends Controller
             'title' => 'AttendEase Dashboard',
             'full_name' => $_SESSION['full_name'],
             'role' => $_SESSION['role'],
+            'csrfToken' => $this->generateCsrfToken(),
 
             'totalStudents' => $dashboardModel->countStudents(),
             'totalInstructors' => $dashboardModel->countInstructors(),

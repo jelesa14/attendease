@@ -60,7 +60,6 @@ class StudentModel extends Model
             return 'Password must be at least 8 characters long.';
         }
 
-        // Check if another account uses this email
         $check = $this->db->prepare(
             "SELECT id FROM users
              WHERE email = :email
@@ -138,6 +137,53 @@ class StudentModel extends Model
         ]);
     }
 
+    // Safely delete a student account
+    public function deleteStudent(int $id): bool|string
+    {
+        $student = $this->getStudentById($id);
+
+        if (!$student) {
+            return 'Student account not found.';
+        }
+
+        try {
+            // Check whether the student has related records
+            $relatedTables = [
+                'enrollments' => 'student_id',
+                'daily_attendance' => 'student_id',
+                'class_attendance' => 'student_id'
+            ];
+
+            foreach ($relatedTables as $table => $column) {
+                $sql = "SELECT COUNT(*)
+                        FROM {$table}
+                        WHERE {$column} = :student_id";
+
+                $stmt = $this->db->prepare($sql);
+
+                $stmt->execute([
+                    ':student_id' => $id
+                ]);
+
+                if ((int) $stmt->fetchColumn() > 0) {
+                    return 'This student cannot be deleted because enrollment or attendance records are linked to the account. You can deactivate the account instead.';
+                }
+            }
+
+            // Delete only accounts with no related records
+            $stmt = $this->db->prepare(
+                "DELETE FROM users
+                 WHERE id = :id
+                 AND role = 'student'"
+            );
+
+            return $stmt->execute([':id' => $id]);
+
+        } catch (PDOException $e) {
+            return 'Unable to delete this student. The account may be linked to other records.';
+        }
+    }
+
     // Get all courses
     public function getAllCourses(): array
     {
@@ -181,7 +227,6 @@ class StudentModel extends Model
             return 'Password must be at least 8 characters long.';
         }
 
-        // Check if email already exists
         $check = $this->db->prepare(
             "SELECT id FROM users WHERE email = :email LIMIT 1"
         );
@@ -192,7 +237,6 @@ class StudentModel extends Model
             return 'That email address is already registered.';
         }
 
-        // Save the student account as Active
         $sql = "INSERT INTO users
                 (full_name, email, password, role, account_status)
                 VALUES

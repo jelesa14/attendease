@@ -46,6 +46,12 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
         <form method="POST"
               action="<?= htmlspecialchars($basePath . '/class-schedule/store') ?>">
 
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+            >
+
             <div class="mb-3">
                 <label class="form-label fw-semibold">Subject</label>
                 <select name="subject_id" class="form-select" required>

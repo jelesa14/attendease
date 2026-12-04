@@ -96,12 +96,35 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
 
     <div class="mb-4">
         <a
-            href="<?= $basePath ?>/dashboard"
+            href="<?= htmlspecialchars($basePath . '/dashboard') ?>"
             class="btn btn-outline-secondary"
         >
             Back to Dashboard
         </a>
     </div>
+
+    <?php if (!empty($message)): ?>
+
+        <?php
+        $allowedMessageTypes = ['success', 'danger', 'warning', 'info'];
+
+        $alertType = in_array($messageType, $allowedMessageTypes, true)
+            ? $messageType
+            : 'info';
+        ?>
+
+        <div class="alert alert-<?= $alertType ?> alert-dismissible fade show">
+            <?= htmlspecialchars($message) ?>
+
+            <button
+                type="button"
+                class="btn-close"
+                data-bs-dismiss="alert"
+                aria-label="Close"
+            ></button>
+        </div>
+
+    <?php endif; ?>
 
     <?php if (empty($schedules)): ?>
 
@@ -115,7 +138,10 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
 
             <h4 class="mb-3">Select Your Class</h4>
 
-            <form method="GET" action="<?= $basePath ?>/instructor-attendance">
+            <form
+                method="GET"
+                action="<?= htmlspecialchars($basePath . '/instructor-attendance') ?>"
+            >
 
                 <div class="row g-3 align-items-end">
 
@@ -194,6 +220,44 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
                     -
                     <?= date('h:i A', strtotime($selectedSchedule['end_time'])) ?>
                 </p>
+
+                <div class="alert alert-info">
+                    Use the button below to process attendance for this class.
+                    Students without a recorded attendance may be marked Absent,
+                    and eligible unfinished attendance may be marked Incomplete.
+                    The system checks the scheduled day and class end time.
+                </div>
+
+                <form
+                    method="POST"
+                    action="<?= htmlspecialchars($basePath . '/instructor-attendance/finalize') ?>"
+                    class="mb-4"
+                    onsubmit="return confirm('Are you sure you want to update attendance for this class and date?');"
+                >
+
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+                    >
+
+                    <input
+                        type="hidden"
+                        name="schedule_id"
+                        value="<?= (int) $selectedScheduleId ?>"
+                    >
+
+                    <input
+                        type="hidden"
+                        name="date"
+                        value="<?= htmlspecialchars($selectedDate) ?>"
+                    >
+
+                    <button type="submit" class="btn btn-warning">
+                        Finalize Attendance
+                    </button>
+
+                </form>
 
                 <h5 class="mb-3">Student Attendance</h5>
 
@@ -375,6 +439,8 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
     <?php endif; ?>
 
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 </body>
 </html>

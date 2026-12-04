@@ -119,4 +119,42 @@ class CourseModel extends Model
             return 'Unable to update the course. Please try again.';
         }
     }
+
+    // Safely delete a course
+    public function deleteCourse(int $id): bool|string
+    {
+        $course = $this->getCourseById($id);
+
+        if (!$course) {
+            return 'Course not found.';
+        }
+
+        // Prevent deletion if sections are linked to this course
+        $check = $this->db->prepare(
+            "SELECT COUNT(*)
+             FROM sections
+             WHERE course_id = :course_id"
+        );
+
+        $check->execute([':course_id' => $id]);
+
+        if ((int) $check->fetchColumn() > 0) {
+            return 'This course cannot be deleted because sections are linked to it. Delete or reassign those sections first.';
+        }
+
+        try {
+            $stmt = $this->db->prepare(
+                "DELETE FROM courses WHERE id = :id"
+            );
+
+            $stmt->execute([':id' => $id]);
+
+            return $stmt->rowCount() > 0
+                ? true
+                : 'Course not found.';
+
+        } catch (PDOException $e) {
+            return 'Unable to delete this course because other records may be linked to it.';
+        }
+    }
 }

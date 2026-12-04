@@ -16,6 +16,20 @@ class SubjectController extends Controller
         }
     }
 
+    // Validate POST request and CSRF token
+    private function requireValidPost(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            exit('405 - Method Not Allowed.');
+        }
+
+        if (!$this->validateCsrfToken()) {
+            http_response_code(403);
+            exit('Invalid or expired form submission. Please go back and try again.');
+        }
+    }
+
     // Display all subjects
     public function index(): void
     {
@@ -30,7 +44,8 @@ class SubjectController extends Controller
         $this->view('subjects/index', [
             'title' => 'Subject Management | AttendEase',
             'subjects' => $subjects,
-            'search' => $search
+            'search' => $search,
+            'csrfToken' => $this->generateCsrfToken()
         ]);
     }
 
@@ -41,7 +56,8 @@ class SubjectController extends Controller
 
         $this->view('subjects/create', [
             'title' => 'Add Subject | AttendEase',
-            'error' => ''
+            'error' => '',
+            'csrfToken' => $this->generateCsrfToken()
         ]);
     }
 
@@ -49,11 +65,7 @@ class SubjectController extends Controller
     public function store(): void
     {
         $this->requireAdmin();
-
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            http_response_code(405);
-            exit('405 - Method Not Allowed.');
-        }
+        $this->requireValidPost();
 
         $subjectModel = $this->model('SubjectModel');
 
@@ -61,13 +73,15 @@ class SubjectController extends Controller
 
         if ($result === true) {
             $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
+            $_SESSION['subject_message'] = 'Subject added successfully!';
             header('Location: ' . $basePath . '/subject');
             exit;
         }
 
         $this->view('subjects/create', [
             'title' => 'Add Subject | AttendEase',
-            'error' => $result
+            'error' => $result,
+            'csrfToken' => $this->generateCsrfToken()
         ]);
     }
 
@@ -88,7 +102,8 @@ class SubjectController extends Controller
         $this->view('subjects/edit', [
             'title' => 'Edit Subject | AttendEase',
             'subject' => $subject,
-            'error' => ''
+            'error' => '',
+            'csrfToken' => $this->generateCsrfToken()
         ]);
     }
 
@@ -96,11 +111,7 @@ class SubjectController extends Controller
     public function update(int $id): void
     {
         $this->requireAdmin();
-
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            http_response_code(405);
-            exit('405 - Method Not Allowed.');
-        }
+        $this->requireValidPost();
 
         $subjectModel = $this->model('SubjectModel');
 
@@ -115,6 +126,7 @@ class SubjectController extends Controller
 
         if ($result === true) {
             $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
+            $_SESSION['subject_message'] = 'Subject updated successfully!';
             header('Location: ' . $basePath . '/subject');
             exit;
         }
@@ -125,7 +137,36 @@ class SubjectController extends Controller
         $this->view('subjects/edit', [
             'title' => 'Edit Subject | AttendEase',
             'subject' => $subject,
-            'error' => $result
+            'error' => $result,
+            'csrfToken' => $this->generateCsrfToken()
         ]);
+    }
+
+    // Safely delete subject
+    public function delete(int $id): void
+    {
+        $this->requireAdmin();
+        $this->requireValidPost();
+
+        $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
+
+        if ($id <= 0) {
+            $_SESSION['subject_error'] = 'Invalid subject ID.';
+            header('Location: ' . $basePath . '/subject');
+            exit;
+        }
+
+        $subjectModel = $this->model('SubjectModel');
+
+        $result = $subjectModel->deleteSubject($id);
+
+        if ($result === true) {
+            $_SESSION['subject_message'] = 'Subject deleted successfully!';
+        } else {
+            $_SESSION['subject_error'] = $result;
+        }
+
+        header('Location: ' . $basePath . '/subject');
+        exit;
     }
 }

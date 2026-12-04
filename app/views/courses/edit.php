@@ -29,7 +29,13 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
                         </div>
                     <?php endif; ?>
 
-                    <form action="<?= htmlspecialchars($basePath . '/course/update/' . $course['id']) ?>" method="POST">
+                    <form action="<?= htmlspecialchars($basePath . '/course/update/' . (int) $course['id']) ?>" method="POST">
+
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+                        >
 
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Course Code</label>

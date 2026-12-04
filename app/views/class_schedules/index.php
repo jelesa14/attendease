@@ -204,6 +204,12 @@ unset(
                                             action="<?= htmlspecialchars($basePath . '/class-schedule/delete/' . $schedule['id']) ?>"
                                             onsubmit="return confirm('Are you sure you want to delete this class schedule? Schedules with attendance records cannot be deleted.');"
                                         >
+                                            <input
+                                                type="hidden"
+                                                name="csrf_token"
+                                                value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+                                            >
+
                                             <button type="submit"
                                                     class="btn btn-sm btn-outline-danger">
                                                 <i class="bi bi-trash"></i>

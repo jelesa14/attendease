@@ -44,17 +44,21 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
             </p>
         </div>
 
-        <a href="<?= $basePath ?>/student/create"
+        <a href="<?= htmlspecialchars($basePath . '/student/create') ?>"
            class="btn btn-primary">
             + Add Student
         </a>
     </div>
 
-    <?php if (!empty($_SESSION['student_message'])): ?>
-        <div class="alert alert-success">
-            <?= htmlspecialchars($_SESSION['student_message']) ?>
+    <?php if (!empty($message)): ?>
+        <div class="alert alert-<?= htmlspecialchars($messageType ?? 'info') ?> alert-dismissible fade show">
+            <?= htmlspecialchars($message) ?>
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close"></button>
         </div>
-        <?php unset($_SESSION['student_message']); ?>
     <?php endif; ?>
 
     <?php if (!empty($_SESSION['student_error'])): ?>
@@ -67,7 +71,7 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
     <div class="content-card">
 
         <form method="GET"
-              action="<?= $basePath ?>/student"
+              action="<?= htmlspecialchars($basePath . '/student') ?>"
               class="row g-2 mb-4">
 
             <div class="col-md-6">
@@ -87,7 +91,7 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
             </div>
 
             <div class="col-auto">
-                <a href="<?= $basePath ?>/student"
+                <a href="<?= htmlspecialchars($basePath . '/student') ?>"
                    class="btn btn-outline-secondary">
                     Clear
                 </a>
@@ -116,6 +120,7 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
 
                             <?php
                             $isActive = $student['account_status'] === 'Active';
+                            $studentId = (int) $student['id'];
                             ?>
 
                             <tr>
@@ -133,31 +138,33 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
 
                                 <td>
                                     <?php if ($isActive): ?>
-                                        <span class="badge bg-success">
-                                            Active
-                                        </span>
+                                        <span class="badge bg-success">Active</span>
                                     <?php else: ?>
-                                        <span class="badge bg-secondary">
-                                            Inactive
-                                        </span>
+                                        <span class="badge bg-secondary">Inactive</span>
                                     <?php endif; ?>
                                 </td>
 
                                 <td>
-                                    <div class="d-flex gap-2">
+                                    <div class="d-flex gap-2 flex-wrap">
 
                                         <a
-                                            href="<?= $basePath ?>/student/edit/<?= (int) $student['id'] ?>"
+                                            href="<?= htmlspecialchars($basePath . '/student/edit/' . $studentId) ?>"
                                             class="btn btn-sm btn-outline-primary"
                                         >
                                             Edit
                                         </a>
 
                                         <form
-                                            action="<?= $basePath ?>/student/changeStatus/<?= (int) $student['id'] ?>"
+                                            action="<?= htmlspecialchars($basePath . '/student/changeStatus/' . $studentId) ?>"
                                             method="POST"
                                             onsubmit="return confirm('Are you sure you want to <?= $isActive ? 'deactivate' : 'activate' ?> this student account?');"
                                         >
+
+                                            <input
+                                                type="hidden"
+                                                name="csrf_token"
+                                                value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+                                            >
 
                                             <input
                                                 type="hidden"
@@ -180,6 +187,27 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
                                                     Activate
                                                 </button>
                                             <?php endif; ?>
+
+                                        </form>
+
+                                        <form
+                                            action="<?= htmlspecialchars($basePath . '/student/delete/' . $studentId) ?>"
+                                            method="POST"
+                                            onsubmit="return confirm('Are you sure you want to delete this student account? This action cannot be undone. Accounts with enrollment or attendance records cannot be deleted.');"
+                                        >
+
+                                            <input
+                                                type="hidden"
+                                                name="csrf_token"
+                                                value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+                                            >
+
+                                            <button
+                                                type="submit"
+                                                class="btn btn-sm btn-outline-danger"
+                                            >
+                                                Delete
+                                            </button>
 
                                         </form>
 
@@ -211,13 +239,15 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
     </div>
 
     <div class="mt-3">
-        <a href="<?= $basePath ?>/dashboard"
+        <a href="<?= htmlspecialchars($basePath . '/dashboard') ?>"
            class="btn btn-outline-secondary">
             Back to Dashboard
         </a>
     </div>
 
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 </body>
 </html>

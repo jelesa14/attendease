@@ -164,8 +164,10 @@ unset($_SESSION['instructor_message'], $_SESSION['instructor_error']);
 
                     <?php foreach ($instructors as $instructor): ?>
 
+                        <?php $instructorId = (int) $instructor['id']; ?>
+
                         <tr>
-                            <td>#<?= (int) $instructor['id'] ?></td>
+                            <td>#<?= $instructorId ?></td>
 
                             <td class="fw-semibold">
                                 <?= htmlspecialchars($instructor['full_name']) ?>
@@ -192,18 +194,24 @@ unset($_SESSION['instructor_message'], $_SESSION['instructor_error']);
                             </td>
 
                             <td>
-                                <div class="d-flex gap-2">
+                                <div class="d-flex gap-2 flex-wrap">
 
-                                    <a href="<?= htmlspecialchars($basePath . '/instructor/edit/' . (int) $instructor['id']) ?>"
+                                    <a href="<?= htmlspecialchars($basePath . '/instructor/edit/' . $instructorId) ?>"
                                        class="btn btn-sm btn-outline-primary">
                                         <i class="bi bi-pencil-square"></i> Edit
                                     </a>
 
                                     <form
                                         method="POST"
-                                        action="<?= htmlspecialchars($basePath . '/instructor/changeStatus/' . (int) $instructor['id']) ?>"
+                                        action="<?= htmlspecialchars($basePath . '/instructor/changeStatus/' . $instructorId) ?>"
                                         onsubmit="return confirm('Are you sure you want to change this instructor account status?');"
                                     >
+
+                                        <input
+                                            type="hidden"
+                                            name="csrf_token"
+                                            value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+                                        >
 
                                         <input
                                             type="hidden"
@@ -212,18 +220,32 @@ unset($_SESSION['instructor_message'], $_SESSION['instructor_error']);
                                         >
 
                                         <?php if ($instructor['account_status'] === 'Active'): ?>
-
                                             <button type="submit" class="btn btn-sm btn-outline-danger">
                                                 <i class="bi bi-person-dash"></i> Deactivate
                                             </button>
-
                                         <?php else: ?>
-
                                             <button type="submit" class="btn btn-sm btn-outline-success">
                                                 <i class="bi bi-person-check"></i> Activate
                                             </button>
-
                                         <?php endif; ?>
+
+                                    </form>
+
+                                    <form
+                                        method="POST"
+                                        action="<?= htmlspecialchars($basePath . '/instructor/delete/' . $instructorId) ?>"
+                                        onsubmit="return confirm('Are you sure you want to delete this instructor account? Instructors with assigned class schedules cannot be deleted.');"
+                                    >
+
+                                        <input
+                                            type="hidden"
+                                            name="csrf_token"
+                                            value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+                                        >
+
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-trash"></i> Delete
+                                        </button>
 
                                     </form>
 

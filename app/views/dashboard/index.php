@@ -172,11 +172,25 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
 </a>
 
         <hr class="border-secondary">
+<form action="<?= htmlspecialchars($basePath . '/auth/logout') ?>"
+      method="POST">
 
-        <a href="<?= htmlspecialchars($basePath . '/auth/logout') ?>">
-            <i class="bi bi-box-arrow-right me-2"></i>
-            Logout
-        </a>
+    <input
+        type="hidden"
+        name="csrf_token"
+        value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+    >
+
+    <button
+        type="submit"
+        class="btn w-100 text-start text-light"
+        style="padding: 13px 15px; border: none; background: transparent;"
+    >
+        <i class="bi bi-box-arrow-right me-2"></i>
+        Logout
+    </button>
+
+</form>
 
     </aside>
 

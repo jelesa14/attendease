@@ -37,9 +37,15 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
                     <?php endif; ?>
 
                     <form
-                        action="<?= htmlspecialchars($basePath . '/section/update/' . $section['id']) ?>"
+                        action="<?= htmlspecialchars($basePath . '/section/update/' . (int) $section['id']) ?>"
                         method="POST"
                     >
+
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+                        >
 
                         <div class="mb-3">
 

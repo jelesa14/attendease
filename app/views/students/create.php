@@ -57,7 +57,13 @@ unset($_SESSION['student_error']);
 
     <div class="form-card">
 
-        <form action="<?= $basePath ?>/student/store" method="POST">
+        <form action="<?= htmlspecialchars($basePath . '/student/store') ?>" method="POST">
+
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+            >
 
             <div class="mb-3">
                 <label class="form-label">Full Name</label>
@@ -103,7 +109,7 @@ unset($_SESSION['student_error']);
                     Register Student
                 </button>
 
-                <a href="<?= $basePath ?>/student"
+                <a href="<?= htmlspecialchars($basePath . '/student') ?>"
                    class="btn btn-outline-secondary">
                     Cancel
                 </a>

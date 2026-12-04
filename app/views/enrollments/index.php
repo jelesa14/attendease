@@ -1,6 +1,9 @@
 
 <?php
 $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
+
+$message = $message ?? '';
+$error = $error ?? '';
 ?>
 
 <!DOCTYPE html>
@@ -74,6 +77,20 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
 
     <div class="content-card">
 
+        <?php if (!empty($message)): ?>
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <?= htmlspecialchars($message) ?>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        <?php endif; ?>
+
+        <?php if (!empty($error)): ?>
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <?= htmlspecialchars($error) ?>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        <?php endif; ?>
+
         <form method="GET"
               action="<?= htmlspecialchars($basePath . '/enrollment') ?>"
               class="row g-2 mb-4">
@@ -114,13 +131,14 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
                         <th>Subject Code</th>
                         <th>Subject Name</th>
                         <th>Section</th>
+                        <th>Action</th>
                     </tr>
                 </thead>
 
                 <tbody>
                     <?php if (empty($enrollments)): ?>
                         <tr>
-                            <td colspan="6" class="text-center text-muted py-4">
+                            <td colspan="7" class="text-center text-muted py-4">
                                 No enrollments found.
                             </td>
                         </tr>
@@ -154,6 +172,35 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
                                         <?= htmlspecialchars($enrollment['section_name']) ?>
                                     </span>
                                 </td>
+
+                                <td>
+                                    <div class="d-flex gap-2">
+
+                                        <a href="<?= htmlspecialchars($basePath . '/enrollment/edit/' . $enrollment['id']) ?>"
+                                           class="btn btn-sm btn-warning">
+                                            <i class="bi bi-pencil-square"></i>
+                                            Edit
+                                        </a>
+
+                                        <form
+                                            action="<?= htmlspecialchars($basePath . '/enrollment/delete/' . $enrollment['id']) ?>"
+                                            method="POST"
+                                            onsubmit="return confirm('Are you sure you want to delete this enrollment?');"
+                                        >
+                                            <input
+                                                type="hidden"
+                                                name="csrf_token"
+                                                value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+                                            >
+
+                                            <button type="submit" class="btn btn-sm btn-danger">
+                                                <i class="bi bi-trash"></i>
+                                                Delete
+                                            </button>
+                                        </form>
+
+                                    </div>
+                                </td>
                             </tr>
                         <?php endforeach; ?>
                     <?php endif; ?>
@@ -167,6 +214,8 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
 
     </div>
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 </body>
 </html>

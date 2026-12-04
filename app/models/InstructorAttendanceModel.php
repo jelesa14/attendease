@@ -105,7 +105,7 @@ class InstructorAttendanceModel extends Model
         return $stmt->fetchAll();
     }
 
-    // Automatically finalize attendance after class ends
+    // Finalize attendance after the scheduled class ends
     public function markAbsentStudents(
         int $scheduleId,
         int $instructorId,
@@ -130,7 +130,7 @@ class InstructorAttendanceModel extends Model
             return false;
         }
 
-        // Only process dates matching the scheduled class day
+        // Validate the date and scheduled class day
         $dateObject = DateTimeImmutable::createFromFormat(
             '!Y-m-d',
             $date
@@ -155,63 +155,89 @@ class InstructorAttendanceModel extends Model
             return false;
         }
 
-        // Insert Absent records for students without Time In
-        $sql = "INSERT IGNORE INTO class_attendance
-                    (
-                        student_id,
-                        schedule_id,
-                        attendance_date,
-                        status
-                    )
-                SELECT
-                    e.student_id,
-                    cs.id,
-                    :attendance_date,
-                    'Absent'
-                FROM class_schedules cs
-                INNER JOIN enrollments e
-                    ON e.subject_id = cs.subject_id
-                    AND e.section_id = cs.section_id
-                INNER JOIN users u ON u.id = e.student_id
-                WHERE cs.id = :schedule_id
-                AND cs.instructor_id = :instructor_id
-                AND u.role = 'student'
-                AND u.account_status = 'Active'
-                AND NOT EXISTS (
-                    SELECT 1
-                    FROM class_attendance ca
-                    WHERE ca.student_id = e.student_id
-                    AND ca.schedule_id = cs.id
-                    AND ca.attendance_date = :check_date
-                )";
+        try {
+            $this->db->beginTransaction();
 
-        $stmt = $this->db->prepare($sql);
+            // Insert Absent records for students without attendance
+            $sql = "INSERT IGNORE INTO class_attendance
+                        (
+                            student_id,
+                            schedule_id,
+                            attendance_date,
+                            status
+                        )
+                    SELECT
+                        e.student_id,
+                        cs.id,
+                        :attendance_date,
+                        'Absent'
+                    FROM class_schedules cs
+                    INNER JOIN enrollments e
+                        ON e.subject_id = cs.subject_id
+                        AND e.section_id = cs.section_id
+                    INNER JOIN users u ON u.id = e.student_id
+                    WHERE cs.id = :schedule_id
+                    AND cs.instructor_id = :instructor_id
+                    AND u.role = 'student'
+                    AND u.account_status = 'Active'
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM class_attendance ca
+                        WHERE ca.student_id = e.student_id
+                        AND ca.schedule_id = cs.id
+                        AND ca.attendance_date = :check_date
+                    )";
 
-        $result = $stmt->execute([
-            ':attendance_date' => $date,
-            ':schedule_id' => $scheduleId,
-            ':instructor_id' => $instructorId,
-            ':check_date' => $date
-        ]);
+            $stmt = $this->db->prepare($sql);
 
-        if (!$result) {
+            $result = $stmt->execute([
+                ':attendance_date' => $date,
+                ':schedule_id' => $scheduleId,
+                ':instructor_id' => $instructorId,
+                ':check_date' => $date
+            ]);
+
+            if (!$result) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            // Mark eligible unfinished attendance as Incomplete
+            $incompleteSql = "UPDATE class_attendance ca
+                              INNER JOIN class_schedules cs
+                                  ON cs.id = ca.schedule_id
+                              SET ca.status = 'Incomplete'
+                              WHERE cs.id = :schedule_id
+                              AND cs.instructor_id = :instructor_id
+                              AND ca.attendance_date = :attendance_date
+                              AND ca.time_in IS NOT NULL
+                              AND ca.time_out IS NULL
+                              AND ca.status IN ('Present', 'Late')";
+
+            $incompleteStmt = $this->db->prepare($incompleteSql);
+
+            $result = $incompleteStmt->execute([
+                ':schedule_id' => $scheduleId,
+                ':instructor_id' => $instructorId,
+                ':attendance_date' => $date
+            ]);
+
+            if (!$result) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $this->db->commit();
+
+            return true;
+
+        } catch (Throwable $e) {
+
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
             return false;
         }
-
-        // Mark students Incomplete if they timed in but did not time out
-        $incompleteSql = "UPDATE class_attendance
-                          SET status = 'Incomplete'
-                          WHERE schedule_id = :schedule_id
-                          AND attendance_date = :attendance_date
-                          AND time_in IS NOT NULL
-                          AND time_out IS NULL
-                          AND status IN ('Present', 'Late')";
-
-        $incompleteStmt = $this->db->prepare($incompleteSql);
-
-        return $incompleteStmt->execute([
-            ':schedule_id' => $scheduleId,
-            ':attendance_date' => $date
-        ]);
     }
 }

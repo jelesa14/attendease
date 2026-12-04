@@ -16,6 +16,20 @@ class ClassScheduleController extends Controller
         }
     }
 
+    // Require POST request and valid CSRF token
+    private function requireValidPost(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            exit('405 - Method Not Allowed.');
+        }
+
+        if (!$this->validateCsrfToken()) {
+            http_response_code(403);
+            exit('Invalid or expired form submission. Please go back and try again.');
+        }
+    }
+
     // Display all class schedules
     public function index(): void
     {
@@ -30,7 +44,8 @@ class ClassScheduleController extends Controller
         $this->view('class_schedules/index', [
             'title' => 'Class Schedule Management | AttendEase',
             'schedules' => $schedules,
-            'search' => $search
+            'search' => $search,
+            'csrfToken' => $this->generateCsrfToken()
         ]);
     }
 
@@ -46,7 +61,8 @@ class ClassScheduleController extends Controller
             'subjects' => $scheduleModel->getAllSubjects(),
             'sections' => $scheduleModel->getAllSections(),
             'instructors' => $scheduleModel->getAllInstructors(),
-            'error' => ''
+            'error' => '',
+            'csrfToken' => $this->generateCsrfToken()
         ]);
     }
 
@@ -54,11 +70,7 @@ class ClassScheduleController extends Controller
     public function store(): void
     {
         $this->requireAdmin();
-
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            http_response_code(405);
-            exit('405 - Method Not Allowed.');
-        }
+        $this->requireValidPost();
 
         $scheduleModel = $this->model('ClassScheduleModel');
 
@@ -75,7 +87,8 @@ class ClassScheduleController extends Controller
             'subjects' => $scheduleModel->getAllSubjects(),
             'sections' => $scheduleModel->getAllSections(),
             'instructors' => $scheduleModel->getAllInstructors(),
-            'error' => $result
+            'error' => $result,
+            'csrfToken' => $this->generateCsrfToken()
         ]);
     }
 
@@ -99,7 +112,8 @@ class ClassScheduleController extends Controller
             'subjects' => $scheduleModel->getAllSubjects(),
             'sections' => $scheduleModel->getAllSections(),
             'instructors' => $scheduleModel->getAllInstructors(),
-            'error' => ''
+            'error' => '',
+            'csrfToken' => $this->generateCsrfToken()
         ]);
     }
 
@@ -107,11 +121,7 @@ class ClassScheduleController extends Controller
     public function update(int $id): void
     {
         $this->requireAdmin();
-
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            http_response_code(405);
-            exit('405 - Method Not Allowed.');
-        }
+        $this->requireValidPost();
 
         $scheduleModel = $this->model('ClassScheduleModel');
 
@@ -143,34 +153,32 @@ class ClassScheduleController extends Controller
             'subjects' => $scheduleModel->getAllSubjects(),
             'sections' => $scheduleModel->getAllSections(),
             'instructors' => $scheduleModel->getAllInstructors(),
-            'error' => $result
+            'error' => $result,
+            'csrfToken' => $this->generateCsrfToken()
         ]);
     }
+
     // Delete a class schedule
-public function delete(int $id): void
-{
-    $this->requireAdmin();
+    public function delete(int $id): void
+    {
+        $this->requireAdmin();
+        $this->requireValidPost();
 
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        http_response_code(405);
-        exit('405 - Method Not Allowed.');
+        $scheduleModel = $this->model('ClassScheduleModel');
+
+        $result = $scheduleModel->deleteSchedule($id);
+
+        $_SESSION['schedule_message'] = $result === true
+            ? 'Class schedule deleted successfully!'
+            : $result;
+
+        $_SESSION['schedule_message_type'] = $result === true
+            ? 'success'
+            : 'danger';
+
+        $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
+
+        header('Location: ' . $basePath . '/class-schedule');
+        exit;
     }
-
-    $scheduleModel = $this->model('ClassScheduleModel');
-
-    $result = $scheduleModel->deleteSchedule($id);
-
-    $_SESSION['schedule_message'] = $result === true
-        ? 'Class schedule deleted successfully!'
-        : $result;
-
-    $_SESSION['schedule_message_type'] = $result === true
-        ? 'success'
-        : 'danger';
-
-    $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
-
-    header('Location: ' . $basePath . '/class-schedule');
-    exit;
-}
 }

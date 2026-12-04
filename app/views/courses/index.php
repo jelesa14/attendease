@@ -169,10 +169,30 @@ unset($_SESSION['course_message'], $_SESSION['course_error']);
                             </td>
 
                             <td>
-                                <a href="<?= htmlspecialchars($basePath . '/course/edit/' . (int) $course['id']) ?>"
-                                   class="btn btn-sm btn-outline-primary">
-                                    <i class="bi bi-pencil-square"></i> Edit
-                                </a>
+                                <div class="d-flex gap-2 flex-wrap">
+
+                                    <a href="<?= htmlspecialchars($basePath . '/course/edit/' . (int) $course['id']) ?>"
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-pencil-square"></i> Edit
+                                    </a>
+
+                                    <form method="POST"
+                                          action="<?= htmlspecialchars($basePath . '/course/delete/' . (int) $course['id']) ?>"
+                                          onsubmit="return confirm('Are you sure you want to delete this course?');">
+
+                                        <input
+                                            type="hidden"
+                                            name="csrf_token"
+                                            value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+                                        >
+
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-trash"></i> Delete
+                                        </button>
+
+                                    </form>
+
+                                </div>
                             </td>
                         </tr>
 

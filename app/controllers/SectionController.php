@@ -16,6 +16,20 @@ class SectionController extends Controller
         }
     }
 
+    // Validate POST requests and CSRF tokens
+    private function requireValidPost(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            exit('405 - Method Not Allowed.');
+        }
+
+        if (!$this->validateCsrfToken()) {
+            http_response_code(403);
+            exit('Invalid or expired form submission. Please go back and try again.');
+        }
+    }
+
     // Display all sections
     public function index(): void
     {
@@ -30,7 +44,8 @@ class SectionController extends Controller
         $this->view('sections/index', [
             'title' => 'Section Management | AttendEase',
             'sections' => $sections,
-            'search' => $search
+            'search' => $search,
+            'csrfToken' => $this->generateCsrfToken()
         ]);
     }
 
@@ -46,7 +61,8 @@ class SectionController extends Controller
         $this->view('sections/create', [
             'title' => 'Add Section | AttendEase',
             'courses' => $courses,
-            'error' => ''
+            'error' => '',
+            'csrfToken' => $this->generateCsrfToken()
         ]);
     }
 
@@ -54,17 +70,15 @@ class SectionController extends Controller
     public function store(): void
     {
         $this->requireAdmin();
-
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            http_response_code(405);
-            exit('405 - Method Not Allowed.');
-        }
+        $this->requireValidPost();
 
         $sectionModel = $this->model('SectionModel');
 
         $result = $sectionModel->createSection($_POST);
 
         if ($result === true) {
+            $_SESSION['section_message'] = 'Section added successfully!';
+
             $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
 
             header('Location: ' . $basePath . '/section');
@@ -76,7 +90,8 @@ class SectionController extends Controller
         $this->view('sections/create', [
             'title' => 'Add Section | AttendEase',
             'courses' => $courses,
-            'error' => $result
+            'error' => $result,
+            'csrfToken' => $this->generateCsrfToken()
         ]);
     }
 
@@ -100,7 +115,8 @@ class SectionController extends Controller
             'title' => 'Edit Section | AttendEase',
             'section' => $section,
             'courses' => $courses,
-            'error' => ''
+            'error' => '',
+            'csrfToken' => $this->generateCsrfToken()
         ]);
     }
 
@@ -108,11 +124,7 @@ class SectionController extends Controller
     public function update(int $id): void
     {
         $this->requireAdmin();
-
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            http_response_code(405);
-            exit('405 - Method Not Allowed.');
-        }
+        $this->requireValidPost();
 
         $sectionModel = $this->model('SectionModel');
 
@@ -126,6 +138,8 @@ class SectionController extends Controller
         $result = $sectionModel->updateSection($id, $_POST);
 
         if ($result === true) {
+            $_SESSION['section_message'] = 'Section updated successfully!';
+
             $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
 
             header('Location: ' . $basePath . '/section');
@@ -141,7 +155,36 @@ class SectionController extends Controller
             'title' => 'Edit Section | AttendEase',
             'section' => $section,
             'courses' => $courses,
-            'error' => $result
+            'error' => $result,
+            'csrfToken' => $this->generateCsrfToken()
         ]);
+    }
+
+    // Safely delete section
+    public function delete(int $id): void
+    {
+        $this->requireAdmin();
+        $this->requireValidPost();
+
+        $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
+
+        if ($id <= 0) {
+            $_SESSION['section_error'] = 'Invalid section ID.';
+            header('Location: ' . $basePath . '/section');
+            exit;
+        }
+
+        $sectionModel = $this->model('SectionModel');
+
+        $result = $sectionModel->deleteSection($id);
+
+        if ($result === true) {
+            $_SESSION['section_message'] = 'Section deleted successfully!';
+        } else {
+            $_SESSION['section_error'] = $result;
+        }
+
+        header('Location: ' . $basePath . '/section');
+        exit;
     }
 }

@@ -186,4 +186,46 @@ class InstructorModel extends Model
             ':id' => $id
         ]);
     }
+
+    // Safely delete an instructor account
+    public function deleteInstructor(int $id): bool|string
+    {
+        $instructor = $this->getInstructorById($id);
+
+        if (!$instructor) {
+            return 'Instructor account not found.';
+        }
+
+        // Check whether the instructor has assigned class schedules
+        $check = $this->db->prepare(
+            "SELECT COUNT(*)
+             FROM class_schedules
+             WHERE instructor_id = :instructor_id"
+        );
+
+        $check->execute([
+            ':instructor_id' => $id
+        ]);
+
+        if ((int) $check->fetchColumn() > 0) {
+            return 'This instructor cannot be deleted because class schedules are assigned to this account. Deactivate the account instead.';
+        }
+
+        try {
+            $stmt = $this->db->prepare(
+                "DELETE FROM users
+                 WHERE id = :id
+                 AND role = 'instructor'"
+            );
+
+            $stmt->execute([':id' => $id]);
+
+            return $stmt->rowCount() > 0
+                ? true
+                : 'Instructor account not found.';
+
+        } catch (PDOException $e) {
+            return 'Unable to delete this instructor because other records may be linked to the account.';
+        }
+    }
 }

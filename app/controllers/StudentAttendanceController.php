@@ -15,6 +15,20 @@ class StudentAttendanceController extends Controller
         }
     }
 
+    // Validate POST request and CSRF token
+    private function requireValidPost(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            exit('405 - Method Not Allowed.');
+        }
+
+        if (!$this->validateCsrfToken()) {
+            http_response_code(403);
+            exit('Invalid or expired form submission. Please go back and try again.');
+        }
+    }
+
     // Display student attendance page
     public function index(): void
     {
@@ -42,6 +56,7 @@ class StudentAttendanceController extends Controller
             'schedules' => $schedules,
             'history' => $history,
             'todayAttendance' => $todayAttendance,
+            'csrfToken' => $this->generateCsrfToken(),
             'message' => $_SESSION['attendance_message'] ?? '',
             'messageType' => $_SESSION['attendance_message_type'] ?? 'info'
         ]);
@@ -56,11 +71,7 @@ class StudentAttendanceController extends Controller
     public function timeIn(): void
     {
         $this->requireStudent();
-
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            http_response_code(405);
-            exit('405 - Method Not Allowed.');
-        }
+        $this->requireValidPost();
 
         $scheduleId = (int) ($_POST['schedule_id'] ?? 0);
 
@@ -89,11 +100,7 @@ class StudentAttendanceController extends Controller
     public function timeOut(): void
     {
         $this->requireStudent();
-
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            http_response_code(405);
-            exit('405 - Method Not Allowed.');
-        }
+        $this->requireValidPost();
 
         $scheduleId = (int) ($_POST['schedule_id'] ?? 0);
 

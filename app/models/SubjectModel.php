@@ -120,4 +120,58 @@ class SubjectModel extends Model
             return 'Unable to update the subject. Please try again.';
         }
     }
+
+    // Safely delete a subject
+    public function deleteSubject(int $id): bool|string
+    {
+        $subject = $this->getSubjectById($id);
+
+        if (!$subject) {
+            return 'Subject not found.';
+        }
+
+        // Check student enrollments
+        $checkEnrollments = $this->db->prepare(
+            "SELECT COUNT(*)
+             FROM enrollments
+             WHERE subject_id = :subject_id"
+        );
+
+        $checkEnrollments->execute([
+            ':subject_id' => $id
+        ]);
+
+        // Check class schedules
+        $checkSchedules = $this->db->prepare(
+            "SELECT COUNT(*)
+             FROM class_schedules
+             WHERE subject_id = :subject_id"
+        );
+
+        $checkSchedules->execute([
+            ':subject_id' => $id
+        ]);
+
+        if (
+            (int)$checkEnrollments->fetchColumn() > 0 ||
+            (int)$checkSchedules->fetchColumn() > 0
+        ) {
+            return 'This subject cannot be deleted because student enrollments or class schedules are linked to it. Remove or reassign those records first.';
+        }
+
+        try {
+            $stmt = $this->db->prepare(
+                "DELETE FROM subjects WHERE id = :id"
+            );
+
+            $stmt->execute([':id' => $id]);
+
+            return $stmt->rowCount() > 0
+                ? true
+                : 'Subject not found.';
+
+        } catch (PDOException $e) {
+            return 'Unable to delete this subject because other records may be linked to it.';
+        }
+    }
 }

@@ -17,6 +17,20 @@ class CourseController extends Controller
         }
     }
 
+    // Validate POST requests and CSRF tokens
+    private function requireValidPost(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            exit('405 - Method Not Allowed.');
+        }
+
+        if (!$this->validateCsrfToken()) {
+            http_response_code(403);
+            exit('Invalid or expired form submission. Please go back and try again.');
+        }
+    }
+
     // Display all courses
     public function index(): void
     {
@@ -31,7 +45,8 @@ class CourseController extends Controller
         $this->view('courses/index', [
             'title' => 'Course Management | AttendEase',
             'courses' => $courses,
-            'search' => $search
+            'search' => $search,
+            'csrfToken' => $this->generateCsrfToken()
         ]);
     }
 
@@ -41,7 +56,8 @@ class CourseController extends Controller
         $this->requireAdmin();
 
         $this->view('courses/create', [
-            'title' => 'Add Course | AttendEase'
+            'title' => 'Add Course | AttendEase',
+            'csrfToken' => $this->generateCsrfToken()
         ]);
     }
 
@@ -49,13 +65,9 @@ class CourseController extends Controller
     public function store(): void
     {
         $this->requireAdmin();
+        $this->requireValidPost();
 
         $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
-
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            header('Location: ' . $basePath . '/course');
-            exit;
-        }
 
         $courseModel = $this->model('CourseModel');
 
@@ -94,7 +106,8 @@ class CourseController extends Controller
 
         $this->view('courses/edit', [
             'title' => 'Edit Course | AttendEase',
-            'course' => $course
+            'course' => $course,
+            'csrfToken' => $this->generateCsrfToken()
         ]);
     }
 
@@ -102,14 +115,12 @@ class CourseController extends Controller
     public function update($id = null): void
     {
         $this->requireAdmin();
+        $this->requireValidPost();
 
         $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
 
-        if (
-            $_SERVER['REQUEST_METHOD'] !== 'POST' ||
-            !is_numeric($id) ||
-            (int) $id < 1
-        ) {
+        if (!is_numeric($id) || (int) $id < 1) {
+            $_SESSION['course_error'] = 'Invalid course ID.';
             header('Location: ' . $basePath . '/course');
             exit;
         }
@@ -120,6 +131,34 @@ class CourseController extends Controller
 
         if ($result === true) {
             $_SESSION['course_message'] = 'Course information updated successfully.';
+        } else {
+            $_SESSION['course_error'] = $result;
+        }
+
+        header('Location: ' . $basePath . '/course');
+        exit;
+    }
+
+    // Safely delete a course
+    public function delete($id = null): void
+    {
+        $this->requireAdmin();
+        $this->requireValidPost();
+
+        $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
+
+        if (!is_numeric($id) || (int) $id < 1) {
+            $_SESSION['course_error'] = 'Invalid course ID.';
+            header('Location: ' . $basePath . '/course');
+            exit;
+        }
+
+        $courseModel = $this->model('CourseModel');
+
+        $result = $courseModel->deleteCourse((int) $id);
+
+        if ($result === true) {
+            $_SESSION['course_message'] = 'Course deleted successfully.';
         } else {
             $_SESSION['course_error'] = $result;
         }

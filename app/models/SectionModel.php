@@ -159,4 +159,58 @@ class SectionModel extends Model
             return 'Unable to update the section. Please try again.';
         }
     }
+
+    // Safely delete section
+    public function deleteSection(int $id): bool|string
+    {
+        $section = $this->getSectionById($id);
+
+        if (!$section) {
+            return 'Section not found.';
+        }
+
+        // Check student enrollments
+        $checkEnrollments = $this->db->prepare(
+            "SELECT COUNT(*)
+             FROM enrollments
+             WHERE section_id = :section_id"
+        );
+
+        $checkEnrollments->execute([
+            ':section_id' => $id
+        ]);
+
+        // Check class schedules
+        $checkSchedules = $this->db->prepare(
+            "SELECT COUNT(*)
+             FROM class_schedules
+             WHERE section_id = :section_id"
+        );
+
+        $checkSchedules->execute([
+            ':section_id' => $id
+        ]);
+
+        if (
+            (int)$checkEnrollments->fetchColumn() > 0 ||
+            (int)$checkSchedules->fetchColumn() > 0
+        ) {
+            return 'This section cannot be deleted because student enrollments or class schedules are linked to it. Remove or reassign those records first.';
+        }
+
+        try {
+            $stmt = $this->db->prepare(
+                "DELETE FROM sections WHERE id = :id"
+            );
+
+            $stmt->execute([':id' => $id]);
+
+            return $stmt->rowCount() > 0
+                ? true
+                : 'Section not found.';
+
+        } catch (PDOException $e) {
+            return 'Unable to delete this section because other records may be linked to it.';
+        }
+    }
 }

@@ -1,6 +1,11 @@
 
 <?php
 $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
+
+$message = $_SESSION['subject_message'] ?? '';
+$error = $_SESSION['subject_error'] ?? '';
+
+unset($_SESSION['subject_message'], $_SESSION['subject_error']);
 ?>
 
 <!DOCTYPE html>
@@ -9,7 +14,7 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title><?= htmlspecialchars($title) ?></title>
+    <title><?= htmlspecialchars($title ?? 'Subject Management | AttendEase') ?></title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
@@ -71,6 +76,21 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
             </div>
         </div>
 
+        <!-- Notifications -->
+        <?php if ($message): ?>
+            <div class="alert alert-success alert-dismissible fade show">
+                <?= htmlspecialchars($message) ?>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        <?php endif; ?>
+
+        <?php if ($error): ?>
+            <div class="alert alert-danger alert-dismissible fade show">
+                <?= htmlspecialchars($error) ?>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        <?php endif; ?>
+
         <div class="card content-card">
             <div class="card-body p-4">
 
@@ -130,13 +150,34 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
                                         </td>
 
                                         <td>
-                                            <a
-                                                href="<?= htmlspecialchars($basePath . '/subject/edit/' . $subject['id']) ?>"
-                                                class="btn btn-sm btn-outline-primary"
-                                            >
-                                                <i class="bi bi-pencil-square me-1"></i>
-                                                Edit
-                                            </a>
+                                            <div class="d-flex gap-2 flex-wrap">
+
+                                                <a
+                                                    href="<?= htmlspecialchars($basePath . '/subject/edit/' . (int)$subject['id']) ?>"
+                                                    class="btn btn-sm btn-outline-primary"
+                                                >
+                                                    <i class="bi bi-pencil-square me-1"></i>
+                                                    Edit
+                                                </a>
+
+                                                <form
+                                                    method="POST"
+                                                    action="<?= htmlspecialchars($basePath . '/subject/delete/' . (int)$subject['id']) ?>"
+                                                    onsubmit="return confirm('Are you sure you want to delete this subject?');"
+                                                >
+                                                    <input
+                                                        type="hidden"
+                                                        name="csrf_token"
+                                                        value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+                                                    >
+
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                        <i class="bi bi-trash me-1"></i>
+                                                        Delete
+                                                    </button>
+                                                </form>
+
+                                            </div>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
@@ -169,6 +210,8 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
 
     </div>
 </main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 </body>
 </html>

@@ -169,6 +169,10 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
                                       class="mt-3">
 
                                     <input type="hidden"
+                                           name="csrf_token"
+                                           value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+
+                                    <input type="hidden"
                                            name="schedule_id"
                                            value="<?= (int) $schedule['schedule_id'] ?>">
 
@@ -209,6 +213,10 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
 
                                     <form method="POST"
                                           action="<?= htmlspecialchars($basePath . '/student-attendance/timeOut') ?>">
+
+                                        <input type="hidden"
+                                               name="csrf_token"
+                                               value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
 
                                         <input type="hidden"
                                                name="schedule_id"
@@ -339,13 +347,19 @@ $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
     <!-- Logout -->
     <div class="text-end mt-4">
 
-        <a href="<?= htmlspecialchars($basePath . '/auth/logout') ?>"
-           class="btn btn-outline-danger">
+        <form action="<?= htmlspecialchars($basePath . '/auth/logout') ?>"
+              method="POST">
 
-            <i class="bi bi-box-arrow-right me-2"></i>
-            Logout
+            <input type="hidden"
+                   name="csrf_token"
+                   value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
 
-        </a>
+            <button type="submit" class="btn btn-outline-danger">
+                <i class="bi bi-box-arrow-right me-2"></i>
+                Logout
+            </button>
+
+        </form>
 
     </div>
 

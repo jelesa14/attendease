@@ -17,6 +17,20 @@ class InstructorController extends Controller
         }
     }
 
+    // Require POST request and validate CSRF token
+    private function requireValidPost(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            exit('405 - Method Not Allowed.');
+        }
+
+        if (!$this->validateCsrfToken()) {
+            http_response_code(403);
+            exit('Invalid or expired form submission. Please go back and try again.');
+        }
+    }
+
     // Display all instructors
     public function index(): void
     {
@@ -31,7 +45,8 @@ class InstructorController extends Controller
         $this->view('instructors/index', [
             'title' => 'Instructor Management | AttendEase',
             'instructors' => $instructors,
-            'search' => $search
+            'search' => $search,
+            'csrfToken' => $this->generateCsrfToken()
         ]);
     }
 
@@ -41,7 +56,8 @@ class InstructorController extends Controller
         $this->requireAdmin();
 
         $this->view('instructors/create', [
-            'title' => 'Add Instructor | AttendEase'
+            'title' => 'Add Instructor | AttendEase',
+            'csrfToken' => $this->generateCsrfToken()
         ]);
     }
 
@@ -49,11 +65,9 @@ class InstructorController extends Controller
     public function store(): void
     {
         $this->requireAdmin();
+        $this->requireValidPost();
 
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            header('Location: ' . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\') . '/instructor');
-            exit;
-        }
+        $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
 
         $instructorModel = $this->model('InstructorModel');
 
@@ -65,8 +79,6 @@ class InstructorController extends Controller
             $_SESSION['instructor_error'] = $result;
         }
 
-        $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
-
         header('Location: ' . $basePath . '/instructor');
         exit;
     }
@@ -76,8 +88,10 @@ class InstructorController extends Controller
     {
         $this->requireAdmin();
 
+        $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
+
         if (!is_numeric($id) || (int) $id < 1) {
-            header('Location: ' . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\') . '/instructor');
+            header('Location: ' . $basePath . '/instructor');
             exit;
         }
 
@@ -86,13 +100,14 @@ class InstructorController extends Controller
         $instructor = $instructorModel->getInstructorById((int) $id);
 
         if (!$instructor) {
-            header('Location: ' . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\') . '/instructor');
+            header('Location: ' . $basePath . '/instructor');
             exit;
         }
 
         $this->view('instructors/edit', [
             'title' => 'Edit Instructor | AttendEase',
-            'instructor' => $instructor
+            'instructor' => $instructor,
+            'csrfToken' => $this->generateCsrfToken()
         ]);
     }
 
@@ -100,13 +115,12 @@ class InstructorController extends Controller
     public function update($id = null): void
     {
         $this->requireAdmin();
+        $this->requireValidPost();
 
-        if (
-            $_SERVER['REQUEST_METHOD'] !== 'POST' ||
-            !is_numeric($id) ||
-            (int) $id < 1
-        ) {
-            header('Location: ' . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\') . '/instructor');
+        $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
+
+        if (!is_numeric($id) || (int) $id < 1) {
+            header('Location: ' . $basePath . '/instructor');
             exit;
         }
 
@@ -120,8 +134,6 @@ class InstructorController extends Controller
             $_SESSION['instructor_error'] = $result;
         }
 
-        $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
-
         header('Location: ' . $basePath . '/instructor');
         exit;
     }
@@ -130,14 +142,11 @@ class InstructorController extends Controller
     public function changeStatus($id = null): void
     {
         $this->requireAdmin();
+        $this->requireValidPost();
 
         $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
 
-        if (
-            $_SERVER['REQUEST_METHOD'] !== 'POST' ||
-            !is_numeric($id) ||
-            (int) $id < 1
-        ) {
+        if (!is_numeric($id) || (int) $id < 1) {
             header('Location: ' . $basePath . '/instructor');
             exit;
         }
@@ -160,6 +169,34 @@ class InstructorController extends Controller
         $_SESSION['instructor_message'] = $result
             ? 'Instructor account status updated successfully.'
             : 'Unable to update instructor account status.';
+
+        header('Location: ' . $basePath . '/instructor');
+        exit;
+    }
+
+    // Delete an instructor account
+    public function delete($id = null): void
+    {
+        $this->requireAdmin();
+        $this->requireValidPost();
+
+        $basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
+
+        if (!is_numeric($id) || (int) $id < 1) {
+            $_SESSION['instructor_error'] = 'Invalid instructor ID.';
+            header('Location: ' . $basePath . '/instructor');
+            exit;
+        }
+
+        $instructorModel = $this->model('InstructorModel');
+
+        $result = $instructorModel->deleteInstructor((int) $id);
+
+        if ($result === true) {
+            $_SESSION['instructor_message'] = 'Instructor deleted successfully.';
+        } else {
+            $_SESSION['instructor_error'] = $result;
+        }
 
         header('Location: ' . $basePath . '/instructor');
         exit;
