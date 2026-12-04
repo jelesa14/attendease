@@ -1,0 +1,7 @@
+.env
+.idea/
+.vscode/
+*.log
+
+# Database backup
+school_db.sql
